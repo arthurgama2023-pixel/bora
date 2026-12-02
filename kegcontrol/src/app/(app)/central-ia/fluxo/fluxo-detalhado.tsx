@@ -118,13 +118,13 @@ const DECISIONS: Decision[] = [
   {
     n: 6,
     color: "#fb7185",
-    cond: "A data é 24, 25, 30 ou 31 de dezembro? (Natal / Ano Novo)",
+    cond: "A data é 24, 25, 30 ou 31 de dezembro? (Natal / Ano Novo — esgotadas)",
     branches: [
       {
         tag: "SIM",
         tone: "stop",
-        text: "PARA tudo — a equipe assume. NÃO cota preço e NÃO finaliza.",
-        reply: "Pra Natal e Ano Novo nossa equipe cuida pessoalmente 🎄 Já vou passar seu contato!",
+        text: "PARA tudo — data esgotada. NÃO cota preço, NÃO finaliza e oferece outra data.",
+        reply: "Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?",
       },
       { tag: "NÃO", tone: "go", text: "Segue o fluxo normal." },
     ],

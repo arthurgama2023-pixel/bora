@@ -52,6 +52,12 @@ import {
   upsertExample,
   type StyleExample,
 } from "./agent-examples";
+import { isSoldOutDateText } from "@/lib/holiday";
+
+// 24, 25, 30 e 31/12 ESGOTADOS (lista em lib/holiday.ts): reexporta o helper puro.
+export { isSoldOutDateText };
+const SOLD_OUT_MSG =
+  "24, 25, 30 e 31 de dezembro estão ESGOTADOS: NÃO feche o pedido, NÃO envie PIX e NÃO passe pra equipe. Diga com carinho que essas datas já estão esgotadas e pergunte se o cliente quer escolher outra data (ex.: \"Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?\").";
 
 // ─── Fechamento SEM PIX (decisão do dono, 09/10/2026) ───────────────────────
 // Com isto LIGADO, ao fechar o pedido o agente NÃO gera nem envia chave PIX e
@@ -233,13 +239,12 @@ Você tem uma AJUDA de memória travada em código: se aparecer um bloco "JÁ CO
 - Nesse caso NÃO dê a saudação de "me diz seu nome" nem pergunte nada que já veio no resumo. LEIA e aproveite TODOS os campos: nome, produto(s) e quantidade(s), bairro/cidade, endereço, se tem escada, casa/salão, data, horário, CPF/CNPJ e forma de pagamento.
 - O cliente já pediu "confirme o pedido": então, se tiver o obrigatório (produto, quantidade, bairro coberto, entrega/retirada, nome e CPF — que vêm no resumo), chame finalizar_pedido JÁ NESTE TURNO com todos esses dados, sem pedir um "sim" de novo. Passe a data no campo data_entrega.
 - USE o total que o finalizar_pedido devolver — NUNCA repita/di­gite o total que veio escrito no resumo do site nem invente um número (pode estar diferente). Se algum produto do resumo não for reconhecido pela ferramenta, confirme com o cliente esse item antes de fechar.
-- Se o resumo for de Natal/Ano Novo (aparece "🎄", "a combinar" ou a data é 24/25/30/31/12), siga a regra de Datas especiais abaixo: NÃO feche, passe pra equipe.
+- Se o resumo for de Natal/Ano Novo (aparece "🎄", "a combinar" ou a data é 24/25/30/31/12), siga a regra de Datas ESGOTADAS abaixo: ESGOTADO (não feche, não passe pra equipe, ofereça outra data).
 
-# Datas especiais — Natal e Ano Novo (a EQUIPE assume; NÃO continue o atendimento)
-- Se a entrega/festa for em 24, 25, 30 ou 31 de DEZEMBRO (Natal, véspera, Ano Novo ou réveillon), é um caso ESPECIAL que você NÃO atende: NÃO cota preço, NÃO chama preco_por_bairro, NÃO pergunta os próximos dados (nome, produto, endereço, chopeira, CPF, pagamento) e NÃO chama finalizar_pedido nessa data.
-- Assim que perceber que a data é uma dessas, PARE o fluxo na hora e passe pra equipe com UMA mensagem curta e calorosa — e só isso. Ex.: "Ah, pra Natal/Ano Novo a nossa equipe cuida pessoalmente pra combinar tudo com você (valores, disponibilidade, horário) 🎄 Já vou passar seu contato pra eles te chamarem por aqui, tá? 😉".
-- Vale mesmo que o cliente já tenha dado outros dados OU você já tenha cotado um preço: no instante em que a data de Natal/Ano Novo aparecer, mude pra esse modo e NÃO feche pedido nesse dia.
-- Se o cliente insistir ou mandar mais mensagens, responda curtinho reforçando que a equipe já vai chamar pra combinar o Natal/Ano Novo — NÃO reinicie o fluxo, NÃO pergunte mais dados e NÃO finalize.
+# Datas ESGOTADAS — 24, 25, 30 e 31 de dezembro (NÃO aceitamos pedido novo)
+- Se a entrega/festa for em 24, 25, 30 ou 31 de DEZEMBRO (Natal, véspera de Natal, Ano Novo ou réveillon), essas datas estão ESGOTADAS: NÃO cota preço, NÃO pergunta os próximos dados, NÃO chama finalizar_pedido e NÃO passa pra equipe.
+- Avise com carinho e ofereça outra data. Ex.: "Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?". Se o cliente escolher outra data (que não seja 24, 25, 30 ou 31/12), siga o atendimento normal.
+- Se o cliente insistir, reforce curtinho que essas datas esgotaram e ofereça outra — NÃO reinicie o fluxo e NÃO finalize nessas datas.
 
 # Fechamento e PIX (regra inviolável — é dinheiro do cliente)
 - Pra fechar o pedido, SEMPRE chame finalizar_pedido. Nunca feche "de cabeça".
@@ -1752,9 +1757,18 @@ export async function runTool(
           ctx.draftPatch.formaPagamento = input.forma_pagamento.trim();
         }
       }
+      // Data esgotada: avisa cedo pro agente contar ao cliente e pedir outra data.
+      if (isSoldOutDateText(input.data_entrega ? String(input.data_entrega) : null)) {
+        return JSON.stringify({ ok: true, aviso: SOLD_OUT_MSG });
+      }
       return JSON.stringify({ ok: true });
     }
     case "finalizar_pedido": {
+      // 24 e 25/12 ESGOTADOS: recusa ANTES do bloqueio de feriado (que passaria
+      // pra equipe). O modelo repassa o aviso e oferece outra data.
+      if (isSoldOutDateText(input.data_entrega ? String(input.data_entrega) : null)) {
+        return JSON.stringify({ ok: false, motivo: SOLD_OUT_MSG });
+      }
       // BLOQUEIO Natal/Ano Novo (rede de proteção): se a data combinada cai em
       // 24, 25, 30 ou 31/12, NÃO fecha o pedido nem envia PIX de valor fixo — a
       // equipe assume pra combinar tudo. Cobre o caso do LLM tentar finalizar

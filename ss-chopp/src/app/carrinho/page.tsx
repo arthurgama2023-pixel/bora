@@ -84,7 +84,18 @@ function isValidCPFOrCNPJ(value: string): boolean {
 // Datas especiais (Natal e Ano Novo): 24, 25, 30 e 31 de dezembro. Nessas datas
 // os valores NÃO são os da tabela — ficam "a combinar" com a equipe. `dataEvento`
 // vem do <input type="date"> no formato YYYY-MM-DD.
-const DATAS_A_COMBINAR = new Set([1224, 1225, 1230, 1231]); // MMDD (dezembro)
+// Hoje vazio (24/25/30/31 estão esgotadas); mecanismo mantido p/ reuso futuro:
+// adicione MMDD aqui para uma data voltar como "valores a combinar".
+const DATAS_A_COMBINAR = new Set<number>(); // MMDD (dezembro)
+// Datas ESGOTADAS (24, 25, 30 e 31/12): não aceitam pedido novo. Para reabrir, é só
+// remover o MMDD daqui (e do agente: kegcontrol/src/server/services/agent.ts).
+// Esgotada tem precedência sobre "a combinar" (por isso não repita datas acima).
+const DATAS_ESGOTADAS = new Set([1224, 1225, 1230, 1231]); // MMDD (dezembro)
+function isDataEsgotada(dataEvento: string): boolean {
+  if (!dataEvento) return false;
+  const [, m, d] = dataEvento.split("-").map(Number);
+  return DATAS_ESGOTADAS.has((m || 0) * 100 + (d || 0));
+}
 function isDataACombinar(dataEvento: string): boolean {
   if (!dataEvento) return false;
   const [, m, d] = dataEvento.split("-").map(Number);
@@ -392,6 +403,7 @@ export default function CarrinhoPage() {
   const finalTotal = subtotal + finalDeliveryFee;
   // Natal/Ano Novo: valores a combinar (esconde preços e total, mostra aviso).
   const precoACombinar = isDataACombinar(address.dataEvento);
+  const dataEsgotada = isDataEsgotada(address.dataEvento);
   const addressComplete = address.rua && address.numero && address.bairro && address.cpfCnpj;
   const telefoneOk = telefone.replace(/\D/g, "").length >= 10;
   // E-mail obrigatório no site: pedidos chegavam sem contato por e-mail.
@@ -407,6 +419,7 @@ export default function CarrinhoPage() {
     emailOk &&
     (deliveryMethod === "retirada" || addressComplete) &&
     chopeiraEscolhida &&
+    !dataEsgotada &&
     !!paymentMethod;
 
   const isCPFValid = !address.cpfCnpj || isValidCPFOrCNPJ(address.cpfCnpj);
@@ -664,6 +677,11 @@ export default function CarrinhoPage() {
           Escolha qual chopeira você prefere (elétrica ou de gelo) para finalizar.
         </p>
       )}
+      {dataEsgotada && (
+        <p className="mt-4 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-800">
+          A data escolhida está esgotada — escolha outra data para finalizar.
+        </p>
+      )}
       {!paymentMethod && (
         <p className="mt-4 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-800">
           Escolha a forma de pagamento para finalizar.
@@ -759,7 +777,9 @@ export default function CarrinhoPage() {
               type="date"
               value={address.dataEvento}
               onChange={(e) => setAddress({ ...address, dataEvento: e.target.value })}
-              className="block h-11 w-full min-w-0 appearance-none rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 [&::-webkit-date-and-time-value]:text-left"
+              className={`block h-11 w-full min-w-0 appearance-none rounded-md border px-3 text-sm text-gray-900 [&::-webkit-date-and-time-value]:text-left ${
+                dataEsgotada ? "border-red-400 bg-red-50" : "border-gray-300 bg-white"
+              }`}
             />
           </div>
           <div className="min-w-0">
@@ -772,6 +792,12 @@ export default function CarrinhoPage() {
             />
           </div>
         </div>
+
+        {dataEsgotada && (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            📅 24, 25, 30 e 31 de dezembro estão esgotados. Escolha outra data ou fale com a gente no WhatsApp.
+          </p>
+        )}
 
         {precoACombinar && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
