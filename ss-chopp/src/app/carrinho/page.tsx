@@ -87,10 +87,15 @@ function isValidCPFOrCNPJ(value: string): boolean {
 // Hoje vazio (24/25/30/31 estão esgotadas); mecanismo mantido p/ reuso futuro:
 // adicione MMDD aqui para uma data voltar como "valores a combinar".
 const DATAS_A_COMBINAR = new Set<number>(); // MMDD (dezembro)
-// Datas ESGOTADAS (24, 25, 30 e 31/12): não aceitam pedido novo. Para reabrir, é só
+// Datas ESGOTADAS (12, 13, 24, 25, 30 e 31/12): não aceitam pedido novo. Para reabrir, é só
 // remover o MMDD daqui (e do agente: kegcontrol/src/server/services/agent.ts).
 // Esgotada tem precedência sobre "a combinar" (por isso não repita datas acima).
-const DATAS_ESGOTADAS = new Set([1224, 1225, 1230, 1231]); // MMDD (dezembro)
+const DATAS_ESGOTADAS = new Set([1212, 1213, 1224, 1225, 1230, 1231]); // MMDD (dezembro)
+// "12, 13, 24, 25, 30 e 31" — gerado do set (todas são dezembro), nunca defasa.
+function esgotadasLabel(): string {
+  const dias = [...DATAS_ESGOTADAS].sort((a, b) => a - b).map((n) => String(n % 100));
+  return dias.length > 1 ? `${dias.slice(0, -1).join(", ")} e ${dias[dias.length - 1]}` : dias.join("");
+}
 function isDataEsgotada(dataEvento: string): boolean {
   if (!dataEvento) return false;
   const [, m, d] = dataEvento.split("-").map(Number);
@@ -795,7 +800,7 @@ export default function CarrinhoPage() {
 
         {dataEsgotada && (
           <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-            📅 24, 25, 30 e 31 de dezembro estão esgotados. Escolha outra data ou fale com a gente no WhatsApp.
+            📅 {esgotadasLabel()} de dezembro estão esgotados. Escolha outra data ou fale com a gente no WhatsApp.
           </p>
         )}
 

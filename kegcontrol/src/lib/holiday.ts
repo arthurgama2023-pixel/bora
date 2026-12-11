@@ -33,15 +33,31 @@ export function holidayKind(dateText?: string | null): HolidayKind | null {
   return null;
 }
 
-// Datas ESGOTADAS: 24, 25, 30 e 31/12 não aceitam pedido novo (nem site nem
+// Datas ESGOTADAS: 12, 13, 24, 25, 30 e 31/12 não aceitam pedido novo (nem site nem
 // WhatsApp). Lista num lugar só (aqui, mês/dia). Para reabrir, REMOVA os pares
 // abaixo (e o DATAS_ESGOTADAS do site: ss-chopp/src/app/carrinho/page.tsx).
 const DATAS_ESGOTADAS: ReadonlyArray<{ month: number; day: number }> = [
+  { month: 12, day: 12 },
+  { month: 12, day: 13 },
   { month: 12, day: 24 },
   { month: 12, day: 25 },
   { month: 12, day: 30 },
   { month: 12, day: 31 },
 ];
+
+// Texto humano da lista, gerado de DATAS_ESGOTADAS (nunca fica defasado):
+// "12, 13, 24, 25, 30 e 31 de dezembro". Se houver meses diferentes, lista
+// "dia/mês" por extenso simples ("12/12, 05/01").
+export function soldOutDatesLabel(): string {
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const sorted = [...DATAS_ESGOTADAS].sort((a, b) => a.month - b.month || a.day - b.day);
+  if (sorted.length === 0) return "";
+  const months = new Set(sorted.map((d) => d.month));
+  if (months.size > 1) return sorted.map((d) => `${d.day}/${d.month}`).join(", ");
+  const days = sorted.map((d) => String(d.day));
+  const list = days.length > 1 ? `${days.slice(0, -1).join(", ")} e ${days[days.length - 1]}` : days[0];
+  return `${list} de ${MESES[sorted[0].month - 1]}`;
+}
 
 function isSoldOutDayMonth(day: number, month: number): boolean {
   return DATAS_ESGOTADAS.some((d) => d.month === month && d.day === day);

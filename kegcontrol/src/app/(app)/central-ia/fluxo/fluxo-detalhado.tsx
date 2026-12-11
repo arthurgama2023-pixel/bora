@@ -1,3 +1,5 @@
+import { soldOutDatesLabel } from "@/lib/holiday";
+
 // Fluxograma DETALHADO do agente: cada decisão (os "ifs") com os ramos e a
 // RESPOSTA real que o agente dá em cada caso. Espelha a lógica do prompt
 // (src/server/services/agent.ts). Estático. Lido de cima pra baixo, como um
@@ -118,13 +120,13 @@ const DECISIONS: Decision[] = [
   {
     n: 6,
     color: "#fb7185",
-    cond: "A data é 24, 25, 30 ou 31 de dezembro? (Natal / Ano Novo — esgotadas)",
+    cond: `A data é ${soldOutDatesLabel()}? (datas esgotadas)`,
     branches: [
       {
         tag: "SIM",
         tone: "stop",
         text: "PARA tudo — data esgotada. NÃO cota preço, NÃO finaliza e oferece outra data.",
-        reply: "Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?",
+        reply: `Poxa, ${soldOutDatesLabel()} já estão esgotados 😕 Quer escolher outra data?`,
       },
       { tag: "NÃO", tone: "go", text: "Segue o fluxo normal." },
     ],

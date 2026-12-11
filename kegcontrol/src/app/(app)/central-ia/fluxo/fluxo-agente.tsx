@@ -1,3 +1,5 @@
+import { soldOutDatesLabel } from "@/lib/holiday";
+
 // Mapa mental VISUAL do agente Chopinho (estilo MindMeister): nó central +
 // ramos radiais coloridos, cada um com as "folhas" do comportamento. Estático,
 // espelha o que está no prompt do agente (src/server/services/agent.ts). Tudo em
@@ -93,7 +95,7 @@ const BRANCHES: Branch[] = [
     color: "#fb7185",
     emoji: "🎄",
     title: "Datas especiais",
-    leaves: ["24, 25, 30 e 31 de dezembro", "A equipe assume — o agente não fecha"],
+    leaves: [soldOutDatesLabel(), "A equipe assume — o agente não fecha"],
     x: LEFT_X,
     y: 380,
     w: EDGE,
