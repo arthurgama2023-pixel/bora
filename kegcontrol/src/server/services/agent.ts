@@ -52,12 +52,12 @@ import {
   upsertExample,
   type StyleExample,
 } from "./agent-examples";
-import { isSoldOutDateText } from "@/lib/holiday";
+import { isSoldOutDateText, soldOutDatesLabel } from "@/lib/holiday";
 
-// 24, 25, 30 e 31/12 ESGOTADOS (lista em lib/holiday.ts): reexporta o helper puro.
+// 12, 13, 24, 25, 30 e 31/12 ESGOTADOS (lista em lib/holiday.ts): reexporta o helper puro.
 export { isSoldOutDateText };
 const SOLD_OUT_MSG =
-  "24, 25, 30 e 31 de dezembro estão ESGOTADOS: NÃO feche o pedido, NÃO envie PIX e NÃO passe pra equipe. Diga com carinho que essas datas já estão esgotadas e pergunte se o cliente quer escolher outra data (ex.: \"Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?\").";
+  `${soldOutDatesLabel()} estão ESGOTADOS: NÃO feche o pedido, NÃO envie PIX e NÃO passe pra equipe. Diga com carinho que essas datas já estão esgotadas e pergunte se o cliente quer escolher outra data (ex.: "Poxa, ${soldOutDatesLabel()} já estão esgotados 😕 Quer escolher outra data?").`;
 
 // ─── Fechamento SEM PIX (decisão do dono, 09/10/2026) ───────────────────────
 // Com isto LIGADO, ao fechar o pedido o agente NÃO gera nem envia chave PIX e
@@ -239,11 +239,11 @@ Você tem uma AJUDA de memória travada em código: se aparecer um bloco "JÁ CO
 - Nesse caso NÃO dê a saudação de "me diz seu nome" nem pergunte nada que já veio no resumo. LEIA e aproveite TODOS os campos: nome, produto(s) e quantidade(s), bairro/cidade, endereço, se tem escada, casa/salão, data, horário, CPF/CNPJ e forma de pagamento.
 - O cliente já pediu "confirme o pedido": então, se tiver o obrigatório (produto, quantidade, bairro coberto, entrega/retirada, nome e CPF — que vêm no resumo), chame finalizar_pedido JÁ NESTE TURNO com todos esses dados, sem pedir um "sim" de novo. Passe a data no campo data_entrega.
 - USE o total que o finalizar_pedido devolver — NUNCA repita/di­gite o total que veio escrito no resumo do site nem invente um número (pode estar diferente). Se algum produto do resumo não for reconhecido pela ferramenta, confirme com o cliente esse item antes de fechar.
-- Se o resumo for de Natal/Ano Novo (aparece "🎄", "a combinar" ou a data é 24/25/30/31/12), siga a regra de Datas ESGOTADAS abaixo: ESGOTADO (não feche, não passe pra equipe, ofereça outra data).
+- Se o resumo for de Natal/Ano Novo (aparece "🎄", "a combinar" ou a data é uma das esgotadas: ${soldOutDatesLabel()}), siga a regra de Datas ESGOTADAS abaixo: ESGOTADO (não feche, não passe pra equipe, ofereça outra data).
 
-# Datas ESGOTADAS — 24, 25, 30 e 31 de dezembro (NÃO aceitamos pedido novo)
-- Se a entrega/festa for em 24, 25, 30 ou 31 de DEZEMBRO (Natal, véspera de Natal, Ano Novo ou réveillon), essas datas estão ESGOTADAS: NÃO cota preço, NÃO pergunta os próximos dados, NÃO chama finalizar_pedido e NÃO passa pra equipe.
-- Avise com carinho e ofereça outra data. Ex.: "Poxa, 24, 25, 30 e 31 de dezembro já estão esgotados 🎄 Quer escolher outra data?". Se o cliente escolher outra data (que não seja 24, 25, 30 ou 31/12), siga o atendimento normal.
+# Datas ESGOTADAS — ${soldOutDatesLabel()} (NÃO aceitamos pedido novo)
+- Se a entrega/festa for em ${soldOutDatesLabel()} (inclui Natal, véspera de Natal, Ano Novo e réveillon), essas datas estão ESGOTADAS: NÃO cota preço, NÃO pergunta os próximos dados, NÃO chama finalizar_pedido e NÃO passa pra equipe.
+- Avise com carinho e ofereça outra data. Ex.: "Poxa, ${soldOutDatesLabel()} já estão esgotados 😕 Quer escolher outra data?". Se o cliente escolher outra data (que não seja ${soldOutDatesLabel()}), siga o atendimento normal.
 - Se o cliente insistir, reforce curtinho que essas datas esgotaram e ofereça outra — NÃO reinicie o fluxo e NÃO finalize nessas datas.
 
 # Fechamento e PIX (regra inviolável — é dinheiro do cliente)
